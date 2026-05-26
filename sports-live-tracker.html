@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ARENA — Lịch & Kết quả Thể thao Trực tiếp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f6fb; --ink:#0c1322; --ink-soft:#5a6478; --card:#ffffff; --line:#e7ebf3;
+    --acc:#00c264; --acc-2:#0094ff; --acc-glow:0,194,100; --live:#ff2d55;
+    --shadow:0 12px 30px -12px rgba(20,30,60,.18); --radius:20px;
+  }
+  [data-sport="esports"]{ --acc:#7c3aed; --acc-2:#06b6d4; --acc-glow:124,58,237; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);
+    overflow-x:hidden;-webkit-font-smoothing:antialiased;position:relative;min-height:100%}
+  .bg-blobs{position:fixed;inset:0;z-index:-2;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;transition:background .6s ease}
+  .blob.b1{width:46vw;height:46vw;top:-12vw;left:-8vw;background:radial-gradient(circle,rgba(var(--acc-glow),.55),transparent 70%)}
+  .blob.b2{width:42vw;height:42vw;top:-6vw;right:-10vw;background:radial-gradient(circle,rgba(0,148,255,.32),transparent 70%)}
+  .blob.b3{width:50vw;height:50vw;bottom:-22vw;left:25vw;background:radial-gradient(circle,rgba(255,200,0,.20),transparent 70%)}
+  [data-sport="esports"] .blob.b2{background:radial-gradient(circle,rgba(6,182,212,.34),transparent 70%)}
+  [data-sport="esports"] .blob.b3{background:radial-gradient(circle,rgba(236,72,153,.22),transparent 70%)}
+  .grid-overlay{position:fixed;inset:0;z-index:-1;
+    background-image:linear-gradient(rgba(12,19,34,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(12,19,34,.035) 1px,transparent 1px);
+    background-size:46px 46px;
+    -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000,transparent 75%);
+            mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000,transparent 75%);}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+  header{position:sticky;top:0;z-index:50;backdrop-filter:saturate(160%) blur(14px);
+    background:rgba(244,246,251,.78);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:center;gap:18px;padding:14px 0;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+  .logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--acc),var(--acc-2));box-shadow:0 8px 20px -6px rgba(var(--acc-glow),.6);
+    font-size:24px;transition:background .6s ease,box-shadow .6s ease}
+  .brand h1{font-family:'Bricolage Grotesque';font-weight:800;font-size:25px;letter-spacing:-.5px;line-height:1}
+  .brand .sub{font-size:11.5px;color:var(--ink-soft);font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-top:3px}
+  .clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;color:var(--ink-soft);
+    padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  .refresh-zone{display:flex;align-items:center;gap:10px}
+  .updated{font-size:12px;color:var(--ink-soft);font-weight:600;text-align:right;line-height:1.3}
+  .updated b{color:var(--acc);font-weight:800}
+  .btn{cursor:pointer;border:none;font-family:inherit;font-weight:700;border-radius:12px;transition:.18s;display:inline-flex;align-items:center;gap:8px}
+  .btn-refresh{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;padding:11px 16px;font-size:13.5px;box-shadow:0 8px 18px -8px rgba(var(--acc-glow),.7)}
+  .btn-refresh:hover{transform:translateY(-1px)}
+  .btn-refresh:active{transform:translateY(0)}
+  .btn-refresh.spin svg{animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .auto{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink-soft);user-select:none;cursor:pointer}
+  .switch{width:38px;height:22px;border-radius:11px;background:#cfd6e4;position:relative;transition:.2s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .auto.on .switch{background:var(--acc)}
+  .auto.on .switch::after{left:18px}
+
+  .tabs{display:flex;gap:8px;background:var(--card);padding:6px;border-radius:16px;border:1px solid var(--line);width:max-content;margin:22px 0 16px;box-shadow:var(--shadow)}
+  .tab{cursor:pointer;border:none;background:transparent;font-family:'Bricolage Grotesque';font-weight:700;font-size:16px;padding:11px 22px;border-radius:11px;color:var(--ink-soft);transition:.18s;display:flex;align-items:center;gap:9px}
+  .tab .ic{font-size:19px}
+  .tab.active{color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc-2));box-shadow:0 8px 18px -8px rgba(var(--acc-glow),.7)}
+
+  .src-banner{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:700;padding:11px 15px;border-radius:13px;margin:4px 0 16px;border:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+  .src-banner .bdot{width:9px;height:9px;border-radius:50%;flex:none}
+  .src-banner.live{border-color:rgba(var(--acc-glow),.45);background:rgba(var(--acc-glow),.08);color:var(--acc)}
+  .src-banner.live .bdot{background:var(--acc)}
+  .src-banner.curated{border-color:rgba(var(--acc-glow),.4);background:rgba(var(--acc-glow),.06);color:var(--acc)}
+  .src-banner.curated .bdot{background:var(--acc)}
+  .src-banner.loading{color:var(--ink-soft)}
+  .src-banner.loading .bdot{background:var(--acc-2);animation:pulse 1s infinite}
+  .src-banner.sample{border-color:#f3d28a;background:#fff7e6;color:#9a6700}
+  .src-banner.sample .bdot{background:#f59e0b}
+  .src-banner .why{font-weight:600;color:var(--ink-soft);font-size:12px}
+  .src-banner .retry{margin-left:auto;cursor:pointer;border:none;background:var(--ink);color:#fff;font-family:inherit;font-weight:700;font-size:12px;padding:7px 13px;border-radius:9px}
+  .src-banner .retry:hover{opacity:.88}
+
+  .filters{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:6px}
+  .chip{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink-soft);font-weight:700;font-size:12.5px;padding:8px 14px;border-radius:999px;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+  .chip:hover{border-color:var(--acc)}
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.7}
+  .chip.live-chip.active{background:var(--live);border-color:var(--live)}
+  .comp-scroll{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;margin-bottom:4px;scrollbar-width:thin}
+  .comp-scroll::-webkit-scrollbar{height:6px}
+  .comp-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+  .count-line{font-size:13px;color:var(--ink-soft);font-weight:600;margin:18px 0 14px}
+  .count-line b{color:var(--ink);font-weight:800}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;padding-bottom:60px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px;position:relative;overflow:hidden;box-shadow:var(--shadow);animation:rise .5s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--acc)}
+  .card.s-live::before{background:var(--live)}
+  .card.s-upcoming::before{background:linear-gradient(90deg,var(--acc),var(--acc-2))}
+  .card.s-finished::before{background:#9aa6bd}
+  .card-top{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+  .comp-tag{font-size:11px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--acc);background:rgba(var(--acc-glow),.1);padding:5px 10px;border-radius:8px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .game-tag{font-size:10.5px;font-weight:800;letter-spacing:.3px;color:#fff;background:var(--ink);padding:5px 9px;border-radius:8px;text-transform:uppercase}
+  .status-pill{margin-left:auto;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:5px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .status-pill.live{background:rgba(255,45,85,.12);color:var(--live)}
+  .status-pill.upcoming{background:rgba(var(--acc-glow),.12);color:var(--acc)}
+  .status-pill.finished{background:#eef1f6;color:var(--ink-soft)}
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--live);animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+  .match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+  .team{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+  .crest{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:800;font-size:18px;color:#fff;letter-spacing:-.5px;overflow:hidden}
+  .team-name{font-weight:700;font-size:14px;line-height:1.25;min-height:34px;display:flex;align-items:center}
+  .mid{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:74px}
+  .score{font-family:'Bricolage Grotesque';font-weight:800;font-size:34px;letter-spacing:-1px;line-height:1;display:flex;align-items:center;gap:8px}
+  .score .vs{font-size:15px;color:var(--ink-soft);font-weight:700}
+  .score .s.win{color:var(--acc)}
+  .when{font-size:11.5px;font-weight:700;color:var(--ink-soft);text-align:center}
+  .when .t{font-size:18px;font-family:'Bricolage Grotesque';font-weight:800;color:var(--ink);display:block;letter-spacing:-.3px}
+  .stage{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--ink-soft);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+  .stage .reg{display:inline-flex;align-items:center;gap:5px}
+
+  .sk{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .sk .ln{background:linear-gradient(90deg,#eef1f7 25%,#e3e8f1 37%,#eef1f7 63%);background-size:400% 100%;animation:sh 1.3s infinite;border-radius:7px}
+  @keyframes sh{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
+  .state{text-align:center;padding:60px 20px;color:var(--ink-soft)}
+  .state .em{font-size:46px;margin-bottom:14px}
+  .state h3{font-family:'Bricolage Grotesque';font-size:22px;color:var(--ink);margin-bottom:8px;font-weight:800}
+  .state p{font-size:14px;max-width:440px;margin:0 auto 18px;line-height:1.55}
+
+  .src-banner.curated, .src-banner.sample, .src-banner.live, .src-banner.loading{}
+  footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--ink-soft);font-size:12px;line-height:1.6}
+  footer b{color:var(--ink)}
+  footer .warn{background:#fff7e6;border:1px solid #f3d28a;color:#7a5200;padding:11px 14px;border-radius:12px;margin-top:10px}
+
+  @media (max-width:640px){
+    .brand h1{font-size:21px}.clock{display:none}.grid{grid-template-columns:1fr}
+    .tab{font-size:14px;padding:10px 16px}.updated{font-size:11px}
+  }
+</style>
+</head>
+<body data-sport="football">
+  <div class="bg-blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+  <div class="grid-overlay"></div>
+
+  <header>
+    <div class="wrap hd">
+      <div class="brand">
+        <div class="logo" id="logo">⚽</div>
+        <div>
+          <h1>ARENA LIVE</h1>
+          <div class="sub" id="subtitle">Lịch thi đấu & Kết quả toàn cầu</div>
+        </div>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="refresh-zone">
+        <div class="auto on" id="autoToggle" title="Tự động làm mới"><span class="switch"></span><span>Tự động</span></div>
+        <div class="updated" id="updated"></div>
+        <button class="btn btn-refresh" id="refreshBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          Làm mới
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs">
+      <button class="tab active" data-sport="football"><span class="ic">⚽</span> Bóng đá</button>
+      <button class="tab" data-sport="esports"><span class="ic">🎮</span> Thể thao điện tử</button>
+    </div>
+
+    <div class="src-banner loading" id="srcBanner"><span class="bdot"></span><span>Đang khởi tạo…</span></div>
+
+    <div class="filters">
+      <button class="chip active" data-status="all"><span class="dot"></span>Tất cả</button>
+      <button class="chip live-chip" data-status="live">🔴 Đang diễn ra</button>
+      <button class="chip" data-status="upcoming">📅 Sắp diễn ra</button>
+      <button class="chip" data-status="finished">✅ Đã kết thúc</button>
+    </div>
+
+    <div class="comp-scroll" id="compScroll"></div>
+    <div class="count-line" id="countLine"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <footer class="wrap">
+    <p>⚽ <b>Bóng đá</b> cập nhật trực tiếp từ API công khai miễn phí của <b>ESPN</b> (không cần khóa API): Ngoại hạng Anh, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, Europa League, MLS, Liga MX, Brasileirão, Saudi Pro League… &nbsp; 🎮 <b>Esports</b> cập nhật trực tiếp <b>League of Legends</b> từ API Cargo công khai của <b>Leaguepedia</b> (lol.fandom.com): LCK, LPL, LEC, LCS, VCS, MSI, Worlds… Các tựa khác (CS2, Valorant, Dota 2) hiện chưa có nguồn miễn phí công khai nên hiển thị lịch tham khảo.</p>
+    <div class="warn">⚠️ <b>Quan trọng:</b> để cập nhật trực tiếp, hãy <b>TẢI FILE NÀY VỀ và MỞ TRỰC TIẾP TRONG TRÌNH DUYỆT</b> (Chrome/Edge/Safari). Khung xem bên trong Claude.ai chặn truy cập mạng ra ngoài vì lý do bảo mật, nên ở đó trang chỉ hiển thị dữ liệu mẫu. Giờ hiển thị theo múi giờ thiết bị của bạn.</div>
+  </footer>
+
+<script>
+const AUTO_MS = 120000; // 2 phút
+
+/* Các giải bóng đá lấy trực tiếp từ ESPN: [slug, tên hiển thị, khu vực] */
+const ESPN_LEAGUES = [
+  ["eng.1","Premier League","Anh"],
+  ["esp.1","La Liga","Tây Ban Nha"],
+  ["ita.1","Serie A","Ý"],
+  ["ger.1","Bundesliga","Đức"],
+  ["fra.1","Ligue 1","Pháp"],
+  ["uefa.champions","Champions League","Châu Âu"],
+  ["uefa.europa","Europa League","Châu Âu"],
+  ["uefa.europa.conf","Conference League","Châu Âu"],
+  ["ned.1","Eredivisie","Hà Lan"],
+  ["por.1","Primeira Liga","Bồ Đào Nha"],
+  ["usa.1","MLS","Mỹ"],
+  ["mex.1","Liga MX","Mexico"],
+  ["bra.1","Brasileirão","Brazil"],
+  ["sau.1","Saudi Pro League","Ả Rập Xê Út"]
+];
+
+/* Dữ liệu nền (hiển thị ngay). Bóng đá sẽ bị thay bằng dữ liệu ESPN khi tải được. */
+const SEED = {
+  football:[
+    {competition:"Champions League",region:"Châu Âu",homeTeam:"PSG",awayTeam:"Arsenal",homeScore:null,awayScore:null,status:"upcoming",startTimeUTC:"2026-05-30T16:00:00Z",stage:"Chung kết"},
+    {competition:"Premier League",region:"Anh",homeTeam:"Brighton",awayTeam:"Man United",homeScore:0,awayScore:3,status:"finished",startTimeUTC:"2026-05-24T15:00:00Z",stage:"Vòng 38"},
+    {competition:"Premier League",region:"Anh",homeTeam:"Man City",awayTeam:"Aston Villa",homeScore:1,awayScore:2,status:"finished",startTimeUTC:"2026-05-24T15:00:00Z",stage:"Vòng 38"},
+    {competition:"Premier League",region:"Anh",homeTeam:"Sunderland",awayTeam:"Chelsea",homeScore:2,awayScore:1,status:"finished",startTimeUTC:"2026-05-24T15:00:00Z",stage:"Vòng 38"},
+    {competition:"Premier League",region:"Anh",homeTeam:"Crystal Palace",awayTeam:"Arsenal",homeScore:1,awayScore:2,status:"finished",startTimeUTC:"2026-05-24T15:00:00Z",stage:"Vòng 38"},
+    {competition:"Premier League",region:"Anh",homeTeam:"West Ham",awayTeam:"Leeds",homeScore:3,awayScore:0,status:"finished",startTimeUTC:"2026-05-24T15:00:00Z",stage:"Vòng 38"},
+    {competition:"Premier League",region:"Anh",homeTeam:"Tottenham",awayTeam:"Everton",homeScore:1,awayScore:0,status:"finished",startTimeUTC:"2026-05-24T15:00:00Z",stage:"Vòng 38"},
+    {competition:"Premier League",region:"Anh",homeTeam:"Fulham",awayTeam:"Newcastle",homeScore:2,awayScore:0,status:"finished",startTimeUTC:"2026-05-24T15:00:00Z",stage:"Vòng 38"}
+  ],
+  esports:[
+    {competition:"LCK CL 2026",game:"LoL",region:"Hàn Quốc",homeTeam:"T1",awayTeam:"FearX Youth",homeScore:null,awayScore:null,status:"upcoming",startTimeUTC:"2026-05-25T18:00:00Z",stage:"Rounds 1-2"},
+    {competition:"EWC 2026 Qualifier",game:"LoL",region:"Hàn Quốc",homeTeam:"Hanwha Life",awayTeam:"Dplus KIA",homeScore:null,awayScore:null,status:"upcoming",startTimeUTC:"2026-05-25T18:00:00Z",stage:"Vòng loại Hàn Quốc"},
+    {competition:"LPL 2026 Split 2",game:"LoL",region:"Trung Quốc",homeTeam:"Bilibili Gaming",awayTeam:"JD Gaming",homeScore:null,awayScore:null,status:"upcoming",startTimeUTC:"2026-05-26T09:00:00Z",stage:""},
+    {competition:"LCK 2026",game:"LoL",region:"Hàn Quốc",homeTeam:"Gen.G",awayTeam:"T1",homeScore:null,awayScore:null,status:"upcoming",startTimeUTC:"2026-05-27T08:00:00Z",stage:"Playoffs"},
+    {competition:"MSI 2026",game:"LoL",region:"Quốc tế",homeTeam:"Gen.G",awayTeam:"BLG",homeScore:null,awayScore:null,status:"upcoming",startTimeUTC:"2026-06-01T08:00:00Z",stage:"Daejeon, Hàn Quốc"},
+    {competition:"IEM Cologne 2026",game:"CS2",region:"Quốc tế",homeTeam:"Vitality",awayTeam:"FaZe Clan",homeScore:null,awayScore:null,status:"upcoming",startTimeUTC:"2026-06-05T16:00:00Z",stage:"CS2 Major"},
+    {competition:"VCT Masters London",game:"VALORANT",region:"Quốc tế",homeTeam:"Sentinels",awayTeam:"Paper Rex",homeScore:null,awayScore:null,status:"upcoming",startTimeUTC:"2026-06-10T16:00:00Z",stage:""}
+  ]
+};
+
+function seedState(arr,source){return {matches:arr.map(normalize),ts:0,loading:false,error:null,errReason:"",loaded:false,source:source};}
+const state = {
+  sport:"football", status:"all", comp:"all",
+  data:{ football:seedState(SEED.football,"sample"), esports:seedState(SEED.esports,"sample") },
+  auto:true, autoTimer:null
+};
+
+const $ = s => document.querySelector(s);
+const grid=$("#grid"), countLine=$("#countLine"), compScroll=$("#compScroll");
+
+function tickClock(){ $("#clock").textContent = new Date().toLocaleTimeString("vi-VN",{hour12:false}); }
+setInterval(tickClock,1000); tickClock();
+
+function relUpdated(){
+  const cur=state.data[state.sport];
+  if(cur.loading){ $("#updated").textContent="Đang cập nhật…"; return; }
+  if(!cur.ts){ $("#updated").textContent=""; return; }
+  const s=Math.round((Date.now()-cur.ts)/1000);
+  let t = s<5?"vừa xong":s<60?s+" giây trước":s<3600?Math.floor(s/60)+" phút trước":Math.floor(s/3600)+" giờ trước";
+  $("#updated").innerHTML="Cập nhật: <b>"+t+"</b>";
+}
+setInterval(relUpdated,5000);
+
+/* ---------- CHUẨN HOÁ ---------- */
+function normalize(m){
+  const num=v=>(v===null||v===undefined||v===""||isNaN(Number(v)))?null:Number(v);
+  let st=(m.status||"").toLowerCase();
+  if(!["live","upcoming","finished"].includes(st)) st=(num(m.homeScore)!==null)?"finished":"upcoming";
+  return {
+    competition:(m.competition||"—").toString().trim(),
+    game:(m.game||"").toString().trim(),
+    region:(m.region||"").toString().trim(),
+    homeTeam:(m.homeTeam||"").toString().trim(),
+    awayTeam:(m.awayTeam||"").toString().trim(),
+    homeLogo:(m.homeLogo||"").toString(),
+    awayLogo:(m.awayLogo||"").toString(),
+    homeScore:num(m.homeScore), awayScore:num(m.awayScore),
+    status:st,
+    time:m.startTimeUTC?new Date(m.startTimeUTC):null,
+    stage:(m.stage||"").toString().trim(),
+    detail:(m.detail||"").toString().trim()
+  };
+}
+
+/* ---------- LẤY BÓNG ĐÁ TỪ ESPN (CÔNG KHAI, KHÔNG CẦN KHOÁ) ---------- */
+function parseESPN(j,compName,region){
+  if(!j||!Array.isArray(j.events)) return [];
+  const out=[];
+  for(const ev of j.events){
+    const c=ev.competitions&&ev.competitions[0]; if(!c)continue;
+    const cs=c.competitors||[];
+    const home=cs.find(x=>x.homeAway==="home")||cs[0];
+    const away=cs.find(x=>x.homeAway==="away")||cs[1];
+    if(!home||!away||!home.team||!away.team)continue;
+    const tp=ev.status&&ev.status.type?ev.status.type:{};
+    const stateRaw=(tp.state||"pre");
+    const status=stateRaw==="in"?"live":stateRaw==="post"?"finished":"upcoming";
+    out.push({
+      competition:compName, region,
+      homeTeam:home.team.displayName||home.team.shortDisplayName||home.team.name,
+      awayTeam:away.team.displayName||away.team.shortDisplayName||away.team.name,
+      homeLogo:home.team.logo||"", awayLogo:away.team.logo||"",
+      homeScore:status==="upcoming"?null:home.score,
+      awayScore:status==="upcoming"?null:away.score,
+      status, startTimeUTC:ev.date,
+      detail:status==="live"?(tp.shortDetail||tp.detail||"LIVE"):"",
+      stage:(c.notes&&c.notes[0]&&c.notes[0].headline)||""
+    });
+  }
+  return out;
+}
+async function fetchFootball(){
+  const reqs=ESPN_LEAGUES.map(([slug,name,region])=>
+    fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/"+slug+"/scoreboard")
+      .then(r=>r.ok?r.json():null).then(j=>parseESPN(j,name,region)).catch(()=>[])
+  );
+  const res=await Promise.allSettled(reqs);
+  let all=[];
+  res.forEach(r=>{ if(r.status==="fulfilled"&&Array.isArray(r.value)) all=all.concat(r.value); });
+  return all.map(normalize);
+}
+
+/* ---------- LẤY ESPORTS (LEAGUE OF LEGENDS) TỪ LEAGUEPEDIA (API CARGO CÔNG KHAI) ---------- */
+const REGION_MAP={LCK:"Hàn Quốc",LPL:"Trung Quốc",LEC:"Châu Âu",LCS:"Bắc Mỹ",LTA:"Châu Mỹ",LTAN:"Bắc Mỹ",LTAS:"Mỹ Latinh",
+  LCP:"Châu Á - TBD",PCS:"Châu Á - TBD",VCS:"Việt Nam",CBLOL:"Brazil",LJL:"Nhật Bản",MSI:"Quốc tế",Worlds:"Quốc tế",EWC:"Quốc tế"};
+function pad2(n){return String(n).padStart(2,"0");}
+function lpDate(d){return d.getUTCFullYear()+"-"+pad2(d.getUTCMonth()+1)+"-"+pad2(d.getUTCDate())+" "+pad2(d.getUTCHours())+":"+pad2(d.getUTCMinutes())+":"+pad2(d.getUTCSeconds());}
+async function fetchEsports(){
+  const now=Date.now();
+  const from=lpDate(new Date(now-2*864e5));   // 2 ngày trước
+  const to  =lpDate(new Date(now+7*864e5));   // 7 ngày tới
+  const params=new URLSearchParams({
+    action:"cargoquery", format:"json", origin:"*", limit:"100",
+    tables:"MatchSchedule",
+    fields:"Team1=Team1,Team2=Team2,Team1Score=Team1Score,Team2Score=Team2Score,Winner=Winner,DateTime_UTC=DateTime,BestOf=BestOf,OverviewPage=Overview,Tab=Tab",
+    where:"DateTime_UTC >= '"+from+"' AND DateTime_UTC <= '"+to+"'",
+    order_by:"DateTime_UTC ASC"
+  });
+  const r=await fetch("https://lol.fandom.com/api.php?"+params.toString());
+  if(!r.ok) throw new Error("http "+r.status);
+  const j=await r.json();
+  const rows=(j&&j.cargoquery)||[];
+  const nowD=new Date(), out=[];
+  for(const row of rows){
+    const t=row.title; if(!t||!t.Team1||!t.Team2)continue;
+    if(/tbd/i.test(t.Team1)||/tbd/i.test(t.Team2))continue;
+    const ov=(t.Overview||""), seg=ov.split("/");
+    const league=(seg[0]||"LoL").trim();
+    const year=(ov.match(/20\d\d/)||[""])[0];
+    const last=(seg[seg.length-1]||"").replace(/season/i,"").trim();
+    const start=t.DateTime?new Date(t.DateTime.replace(" ","T")+"Z"):null;
+    const winner=(t.Winner||"").toString().trim();
+    let status;
+    if(winner) status="finished";
+    else if(start && start>nowD) status="upcoming";
+    else if(start && (nowD-start)<6*3600*1000) status="live";
+    else continue; // bỏ qua dòng cũ chưa có kết quả (thường là dữ liệu tạm)
+    const bo=t.BestOf?(" · Bo"+t.BestOf):"";
+    out.push({
+      competition: year?(league+" "+year):league,
+      game:"LoL",
+      region: REGION_MAP[league]||"",
+      homeTeam:t.Team1, awayTeam:t.Team2,
+      homeScore: status==="upcoming"?null:((t.Team1Score!==undefined&&t.Team1Score!=="")?t.Team1Score:0),
+      awayScore: status==="upcoming"?null:((t.Team2Score!==undefined&&t.Team2Score!=="")?t.Team2Score:0),
+      status,
+      startTimeUTC: start?start.toISOString():null,
+      stage: ((last&&!/^20\d\d/.test(last))?last:(t.Tab||""))+bo
+    });
+  }
+  return out.map(normalize);
+}
+
+/* ---------- ĐIỀU PHỐI ---------- */
+async function fetchSport(sport,force){
+  const cur=state.data[sport];
+  if(cur.loading)return;
+  if(!force && cur.source==="live" && Date.now()-cur.ts<45000) return;
+  cur.loading=true; cur.error=null;
+  if(sport===state.sport){ renderBanner(); render(); }
+  let reason="";
+  try{
+    const matches = sport==="football" ? await fetchFootball() : await fetchEsports();
+    if(!matches.length){
+      reason = sport==="football"
+        ? "Nguồn không trả về trận nào (khung xem có thể đang chặn mạng, hoặc lịch trống dịp này)"
+        : "Leaguepedia không trả về trận LoL nào trong khoảng thời gian này";
+      throw new Error("empty");
+    }
+    cur.matches=matches; cur.ts=Date.now(); cur.loaded=true; cur.source="live"; cur.errReason="";
+  }catch(err){
+    if(!reason) reason="Không truy cập được mạng — hãy MỞ FILE trực tiếp trong trình duyệt (đừng xem trong Claude.ai)";
+    cur.errReason=reason; cur.error="stale";
+  }finally{
+    cur.loading=false;
+    if(sport===state.sport){ relUpdated(); renderBanner(); render(); }
+  }
+}
+
+/* ---------- TIỆN ÍCH HIỂN THỊ ---------- */
+const PALETTE=["#ef4444","#f97316","#eab308","#22c55e","#06b6d4","#3b82f6","#8b5cf6","#ec4899","#14b8a6","#f43f5e","#0ea5e9","#a855f7"];
+function colorFor(name){let h=0;for(let i=0;i<name.length;i++)h=(h*31+name.charCodeAt(i))>>>0;return PALETTE[h%PALETTE.length];}
+function initials(name){
+  const clean=name.replace(/[^\p{L}\p{N} ]/gu,"").trim();
+  const parts=clean.split(/\s+/).filter(Boolean);
+  if(parts.length>=2)return (parts[0][0]+parts[1][0]).toUpperCase();
+  return clean.slice(0,3).toUpperCase();
+}
+function crest(team,logo,color){
+  const ini=initials(team);
+  if(logo){
+    return '<div class="crest" style="background:#fff;border:1px solid var(--line)"><img src="'+logo+'" alt="" style="width:34px;height:34px;object-fit:contain" onerror="this.remove();this.parentNode.style.background=\''+color+'\';this.parentNode.style.color=\'#fff\';this.parentNode.textContent=\''+ini+'\'"></div>';
+  }
+  return '<div class="crest" style="background:'+color+'">'+ini+'</div>';
+}
+function fmtTime(d){
+  if(!d||isNaN(d))return{t:"--:--",d:""};
+  const now=new Date(), sameDay=d.toDateString()===now.toDateString();
+  const tom=new Date(now);tom.setDate(now.getDate()+1);
+  const yes=new Date(now);yes.setDate(now.getDate()-1);
+  let day;
+  if(sameDay)day="Hôm nay";
+  else if(d.toDateString()===tom.toDateString())day="Ngày mai";
+  else if(d.toDateString()===yes.toDateString())day="Hôm qua";
+  else day=d.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"});
+  return{t:d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit",hour12:false}),d:day};
+}
+const STATUS_TXT={live:"Đang diễn ra",upcoming:"Sắp diễn ra",finished:"Kết thúc"};
+const STATUS_ORDER={live:0,upcoming:1,finished:2};
+
+/* ---------- DẢI TRẠNG THÁI ---------- */
+function renderBanner(){
+  const cur=state.data[state.sport], b=$("#srcBanner"); if(!b)return;
+  if(cur.loading){ b.className="src-banner loading"; b.innerHTML='<span class="bdot"></span><span>🔄 Đang tải dữ liệu trực tiếp… (vài giây)</span>'; return; }
+  if(cur.source==="live"){
+    b.className="src-banner live";
+    const msg = state.sport==="football"
+      ? "🟢 Bóng đá TRỰC TIẾP — nguồn ESPN, tự cập nhật mỗi 2 phút"
+      : "🟢 LoL TRỰC TIẾP — nguồn Leaguepedia, tự cập nhật mỗi 2 phút";
+    b.innerHTML='<span class="bdot"></span><span>'+msg+'</span><button class="retry" onclick="manualRefresh()">Làm mới ngay</button>';
+    return;
+  }
+  b.className="src-banner sample";
+  const head = state.sport==="football"
+    ? "🟡 Chưa tải được bóng đá trực tiếp — đang hiển thị DỮ LIỆU MẪU."
+    : "🟡 Chưa tải được lịch LoL trực tiếp (Leaguepedia) — đang hiển thị lịch tổng hợp.";
+  b.innerHTML='<span class="bdot"></span><span>'+head+'</span>'+
+    (cur.errReason?'<span class="why">• '+cur.errReason+'</span>':'')+
+    '<button class="retry" onclick="manualRefresh()">Thử lại</button>';
+}
+
+/* ---------- RENDER ---------- */
+function render(){
+  const cur=state.data[state.sport];
+  if(cur.loading && cur.source!=="live" && cur.source!=="sample" && cur.source!=="curated"){
+    grid.innerHTML=Array.from({length:6}).map(()=>'<div class="sk"><div class="ln" style="height:14px;width:45%;margin-bottom:18px"></div><div style="display:flex;justify-content:space-between;align-items:center"><div class="ln" style="height:46px;width:46px;border-radius:13px"></div><div class="ln" style="height:30px;width:60px"></div><div class="ln" style="height:46px;width:46px;border-radius:13px"></div></div><div class="ln" style="height:11px;width:80%;margin-top:18px"></div></div>').join("");
+    return;
+  }
+
+  const comps=[...new Set(cur.matches.map(m=>m.competition))].sort();
+  if(!comps.includes(state.comp)) state.comp="all";
+  compScroll.innerHTML='<button class="chip '+(state.comp==="all"?"active":"")+'" data-comp="all">🌐 Tất cả giải</button>'+
+    comps.map(c=>'<button class="chip '+(state.comp===c?"active":"")+'" data-comp="'+c.replace(/"/g,"&quot;")+'">'+c+'</button>').join("");
+
+  let list=cur.matches.slice();
+  if(state.status!=="all") list=list.filter(m=>m.status===state.status);
+  if(state.comp!=="all") list=list.filter(m=>m.competition===state.comp);
+  list.sort((a,b)=>{
+    if(STATUS_ORDER[a.status]!==STATUS_ORDER[b.status])return STATUS_ORDER[a.status]-STATUS_ORDER[b.status];
+    const ta=a.time?a.time.getTime():0, tb=b.time?b.time.getTime():0;
+    return a.status==="finished"?tb-ta:ta-tb;
+  });
+
+  const liveN=cur.matches.filter(m=>m.status==="live").length;
+  countLine.innerHTML='<b>'+list.length+'</b> trận'+(state.status==="all"?' • '+cur.matches.length+' tổng':'')+
+    (liveN?' • <span style="color:var(--live);font-weight:800">🔴 '+liveN+' đang diễn ra</span>':'');
+
+  if(!list.length){
+    grid.innerHTML='<div class="state" style="grid-column:1/-1"><div class="em">🔍</div><h3>Không có trận phù hợp</h3><p>Thử đổi bộ lọc trạng thái hoặc giải đấu. Dịp cuối mùa giải lịch thi đấu có thể thưa.</p></div>';
+    return;
+  }
+  grid.innerHTML=list.map((m,i)=>card(m,i)).join("");
+}
+
+function card(m,i){
+  const hw=m.homeScore!==null&&m.awayScore!==null&&m.homeScore>m.awayScore;
+  const aw=m.homeScore!==null&&m.awayScore!==null&&m.awayScore>m.homeScore;
+  const cH=colorFor(m.homeTeam), cA=colorFor(m.awayTeam), tinfo=fmtTime(m.time);
+  let mid;
+  if(m.status==="upcoming"||m.homeScore===null){
+    mid='<div class="when"><span class="t">'+tinfo.t+'</span>'+tinfo.d+'</div>';
+  }else{
+    mid='<div class="score"><span class="s '+(hw?"win":"")+'">'+m.homeScore+'</span><span class="vs">:</span><span class="s '+(aw?"win":"")+'">'+m.awayScore+'</span></div>'+
+        '<div class="when" style="margin-top:5px">'+(m.status==="live"?'<span style="color:var(--live);font-weight:800">● '+(m.detail||"TRỰC TIẾP")+'</span>':tinfo.d)+'</div>';
+  }
+  const pill=m.status==="live"?'<span class="status-pill live"><span class="pulse"></span>Trực tiếp</span>':'<span class="status-pill '+m.status+'">'+STATUS_TXT[m.status]+'</span>';
+  const gameTag=m.game?'<span class="game-tag">'+m.game+'</span>':"";
+  return '<div class="card s-'+m.status+'" style="animation-delay:'+Math.min(i*40,500)+'ms">'+
+    '<div class="card-top"><span class="comp-tag" title="'+m.competition+'">'+m.competition+'</span>'+gameTag+pill+'</div>'+
+    '<div class="match">'+
+      '<div class="team">'+crest(m.homeTeam,m.homeLogo,cH)+'<div class="team-name">'+m.homeTeam+'</div></div>'+
+      '<div class="mid">'+mid+'</div>'+
+      '<div class="team">'+crest(m.awayTeam,m.awayLogo,cA)+'<div class="team-name">'+m.awayTeam+'</div></div>'+
+    '</div>'+
+    ((m.region||m.stage)?'<div class="stage"><span class="reg">'+(m.region?"📍 "+m.region:"")+'</span><span>'+(m.stage||"")+'</span></div>':"")+
+  '</div>';
+}
+
+/* ---------- ĐIỀU KHIỂN ---------- */
+function setSport(sp){
+  state.sport=sp; state.comp="all";
+  document.body.dataset.sport=sp;
+  $("#logo").textContent=sp==="football"?"⚽":"🎮";
+  $("#subtitle").textContent=sp==="football"?"Lịch thi đấu & Kết quả toàn cầu":"Giải đấu Esports toàn cầu";
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.sport===sp));
+  relUpdated(); renderBanner(); render();
+  fetchSport(sp,false);
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setSport(t.dataset.sport)));
+document.querySelectorAll(".filters .chip").forEach(c=>c.addEventListener("click",()=>{
+  state.status=c.dataset.status;
+  document.querySelectorAll(".filters .chip").forEach(x=>x.classList.remove("active"));
+  c.classList.add("active"); render();
+}));
+compScroll.addEventListener("click",e=>{ const b=e.target.closest("[data-comp]"); if(!b)return; state.comp=b.dataset.comp; render(); });
+
+function manualRefresh(){
+  const btn=$("#refreshBtn"); btn.classList.add("spin");
+  fetchSport(state.sport,true).finally(()=>setTimeout(()=>btn.classList.remove("spin"),600));
+}
+$("#refreshBtn").addEventListener("click",manualRefresh);
+
+function setAuto(on){
+  state.auto=on; $("#autoToggle").classList.toggle("on",on);
+  if(state.autoTimer){clearInterval(state.autoTimer);state.autoTimer=null;}
+  if(on) state.autoTimer=setInterval(()=>{ if(!document.hidden) fetchSport(state.sport,true); },AUTO_MS);
+}
+$("#autoToggle").addEventListener("click",()=>setAuto(!state.auto));
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ const cur=state.data[state.sport]; if(Date.now()-cur.ts>AUTO_MS) fetchSport(state.sport,true); } });
+
+/* ---------- KHỞI ĐỘNG ---------- */
+setAuto(true);
+renderBanner(); render();      // hiện dữ liệu ngay
+fetchSport("football",true);   // rồi tải bóng đá trực tiếp
+</script>
+</body>
+</html>
